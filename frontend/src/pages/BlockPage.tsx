@@ -97,13 +97,15 @@ const ReportView = ({ view }: { view: BlockView }) => {
   const { openEditModal } = useBlockUI();
   const { now } = useSeiSession();
   const runAgain = useRunAgain(view);
+  const back = useBackPath("/reports");
   const { block, projection, metrics, events } = view;
   const stopped = projection.status === "terminated";
 
   return (
     <Page>
       <PageHeader
-        back={{ to: "/reports", label: "Reports" }}
+        back={{ to: back, label: "Reports" }}
+        eyebrow={block.project && <ProjectLink project={block.project} page="/reports" />}
         title={block.name}
         chip={<StatusChip projection={projection} />}
         meta={[

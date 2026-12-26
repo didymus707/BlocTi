@@ -413,6 +413,32 @@ describe("BlocTi app on SEI", () => {
     expect(names()).toEqual(["Receipts"]);
   });
 
+  it("reports on one project at a time", async () => {
+    renderApp();
+    for (const [name, project, finish] of [
+      ["Receipts", "Pocket Garden", "Complete task"],
+      ["Login", "Website", "Stop session"],
+    ]) {
+      await createBlock(name, "30", [["Work", "10"]], project);
+      await openBlock(name);
+      click("Start session");
+      click(finish);
+      await settle();
+      goToday();
+    }
+    fireEvent.click(screen.getAllByRole("link", { name: "Reports" })[0]);
+    expect(metric("Avg fidelity").getByText(/of 2 blocks/)).toBeInTheDocument();
+    const both = metric("Avg fidelity").getByText(/%/).textContent;
+
+    // the project on a report leads to that project's reports
+    await openBlock("Receipts");
+    fireEvent.click(screen.getByRole("link", { name: "Pocket Garden" }));
+    expect(screen.getByRole("combobox", { name: "Project" })).toHaveValue("project:Pocket Garden");
+    expect(metric("Avg fidelity").getByText(/of 1 block /)).toBeInTheDocument();
+    expect(metric("Avg fidelity").getByText(/%/).textContent).not.toBe(both);
+    expect(screen.queryByText("Login")).not.toBeInTheDocument();
+  });
+
   it("run again copies the plan into a fresh planned block", async () => {
     renderApp();
     await createBlock("Morning", "30", [["Read", "10"]]);
