@@ -44,6 +44,7 @@ export function createApp(prisma: PrismaClient, config: StoreConfig) {
           createdAt: b.createdAt.toISOString(),
           plannedDuration: b.plannedDuration,
           ...(b.rules ? { rules: b.rules } : {}),
+          ...(b.project ? { project: b.project } : {}),
         };
       }),
       tasks: rows.flatMap((b) => b.tasks as unknown[]),
@@ -70,6 +71,8 @@ export function createApp(prisma: PrismaClient, config: StoreConfig) {
       tasks: ordered,
       // a plan saved without rules goes back to the defaults
       rules: block.rules ?? Prisma.DbNull,
+      // and one saved without a project leaves the one it was in
+      project: block.project ?? null,
     };
     await prisma.block.upsert({
       where: { id: block.id },

@@ -108,6 +108,7 @@ export const savePlanSchema = z
         createdAt: z.string().datetime({ offset: true }),
         plannedDuration: seconds,
         rules: planRules.optional(),
+        project: z.string().trim().min(1).max(100).optional(),
       })
       .strict(),
     tasks: z.array(taskPlanSchema).max(200),

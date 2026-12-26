@@ -325,6 +325,28 @@ describe("/blocks", () => {
     expect(res.body.tasks).toHaveLength(1);
   });
 
+  describe("project", () => {
+    const filed = (project: string) => ({ ...plan, block: { ...plan.block, project } });
+    const listed = async () => (await request(app).get("/blocks")).body.blocks[0];
+
+    it("saves and lists the project a block belongs to", async () => {
+      expect((await request(app).put("/blocks/block-1").send(filed(" Pocket Garden "))).status).toBe(200);
+      expect((await listed()).project).toBe("Pocket Garden");
+    });
+
+    it("a plan saved again without a project leaves the one it was in", async () => {
+      await request(app).put("/blocks/block-1").send(filed("Pocket Garden"));
+      await request(app).put("/blocks/block-1").send(plan);
+      expect(await listed()).not.toHaveProperty("project");
+    });
+
+    it("rejects a blank or oversized name", async () => {
+      for (const project of ["", "   ", "x".repeat(101)]) {
+        expect((await request(app).put("/blocks/block-1").send(filed(project))).status).toBe(400);
+      }
+    });
+  });
+
   describe("procedure rules", () => {
     const withRules = {
       block: { ...plan.block, rules: { ordered: true, timeTolerance: 0.25 } },
