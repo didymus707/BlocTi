@@ -25,7 +25,7 @@ export const Blocks = () => {
         title="Blocks"
         meta="Every timed block, newest first."
         actions={
-          <Button variant="primary" icon={<PlusIcon size={16} />} onClick={openCreateModal}>
+          <Button variant="primary" icon={<PlusIcon size={16} />} onClick={() => openCreateModal()}>
             New block
           </Button>
         }
@@ -47,7 +47,7 @@ export const Blocks = () => {
         <EmptyState
           title="No blocks yet"
           action={
-            <Button variant="primary" onClick={openCreateModal}>
+            <Button variant="primary" onClick={() => openCreateModal()}>
               Create block
             </Button>
           }

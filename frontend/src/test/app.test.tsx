@@ -15,10 +15,12 @@ const createBlock = async (
     ["Read", "10"],
     ["Write", "20"],
   ],
+  project = "",
 ) => {
   fireEvent.click(await screen.findByRole("button", { name: "New block" }));
   const dialog = within(screen.getByRole("dialog", { name: "New block" }));
   fireEvent.change(dialog.getByLabelText("Name"), { target: { value: name } });
+  if (project) fireEvent.change(dialog.getByLabelText(/^Project/), { target: { value: project } });
   fireEvent.change(dialog.getByLabelText("Minutes"), { target: { value: minutes } });
   for (const [task, taskMinutes] of tasks) {
     fireEvent.change(dialog.getByLabelText("Task name"), { target: { value: task } });
@@ -340,6 +342,41 @@ describe("BlocTi app on SEI", () => {
 
     expect(within(screen.getByRole("region", { name: "Plan vs actual" })).getByText("Read")).toBeInTheDocument();
     expect(screen.queryByText("Renamed")).not.toBeInTheDocument();
+  });
+
+  it("files a block under a project, reusing the spelling already in use", async () => {
+    renderApp();
+    await createBlock("Morning", "30", [["Read", "10"]], "Pocket Garden");
+    await createBlock("Evening", "30", [["Write", "10"]], " pocket garden ");
+    await openBlock("Evening");
+    click("Edit plan");
+    expect(screen.getByLabelText(/^Project/)).toHaveValue("Pocket Garden");
+  });
+
+  it("moves a running block to another project without touching its trace", async () => {
+    const { persistence } = renderApp();
+    await createBlock("Morning", "30", [["Read", "10"]]);
+    await openBlock();
+    click("Start session");
+    await settle();
+    const before = (await persistence.load()).events;
+
+    click("Edit plan");
+    fireEvent.change(screen.getByLabelText(/^Project/), { target: { value: "Pocket Garden" } });
+    click("Save changes");
+    await settle();
+    const moved = await persistence.load();
+    expect(moved.blockPlans[0].project).toBe("Pocket Garden");
+    expect(moved.events).toEqual(before);
+
+    // a change to the plan itself is still recorded, and keeps the project
+    click("Edit plan");
+    fireEvent.change(screen.getByLabelText("Minutes"), { target: { value: "45" } });
+    click("Save changes");
+    await settle();
+    const replanned = await persistence.load();
+    expect(replanned.events.map((e) => e.type)).toEqual([...before.map((e) => e.type), "BlockPlanned"]);
+    expect(replanned.blockPlans[0].project).toBe("Pocket Garden");
   });
 
   it("run again copies the plan into a fresh planned block", async () => {

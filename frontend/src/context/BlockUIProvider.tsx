@@ -6,7 +6,10 @@ export const BlockUIProvider = ({ children }: { children: ReactNode }) => {
   const [mode, setMode] = useState<"create" | "edit">("create");
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
 
-  const openCreateModal = () => {
+  const [newBlockProject, setNewBlockProject] = useState("");
+
+  const openCreateModal = (project = "") => {
+    setNewBlockProject(project);
     setMode("create");
     setEditingBlockId(null);
     setIsModalOpen(true);
@@ -30,6 +33,7 @@ export const BlockUIProvider = ({ children }: { children: ReactNode }) => {
         isModalOpen,
         mode,
         editingBlockId,
+        newBlockProject,
         openCreateModal,
         openEditModal,
         closeModal,

@@ -6,14 +6,16 @@ import { BottomNav, Sidebar } from "./shell/Navigation";
 import { useBlockUI } from "../context/blockUIContext";
 import { useSeiStore } from "../sei/store/seiStoreContext";
 import { useSeiSession } from "../sei/session/seiSessionContext";
+import { snapshotPlan } from "../sei/domain/plan";
 import { planFromDraft, type PlanDraft } from "../sei/store/planDraft";
+import { projectsOf } from "../sei/view/projects";
 import { LogoMark } from "../ui/icons";
 
 function App() {
   const navigate = useNavigate();
   const { savePlan, generateId, lastError, clearError, status, pendingOps } = useSeiStore();
-  const { getBlock, actionsFor, clock } = useSeiSession();
-  const { isModalOpen, mode, editingBlockId, closeModal } = useBlockUI();
+  const { blocks, getBlock, actionsFor, clock } = useSeiSession();
+  const { isModalOpen, mode, editingBlockId, newBlockProject, closeModal } = useBlockUI();
 
   const blockBeingEdited = getBlock(editingBlockId ?? undefined) ?? null;
 
@@ -28,9 +30,12 @@ function App() {
       const { block, tasks } = planFromDraft(draft, blockBeingEdited.block);
       savePlan(block, tasks);
       // a live block takes the new plan as a fresh snapshot; a finished
-      // block keeps its recorded history untouched
+      // block keeps its recorded history untouched. Moving a block to another
+      // project leaves its snapshot as it was, so that is not a replan.
       const { status: blockStatus } = blockBeingEdited.projection;
-      if (blockStatus === "running" || blockStatus === "paused") {
+      const before = snapshotPlan(blockBeingEdited.block, blockBeingEdited.tasks);
+      const replanned = JSON.stringify(snapshotPlan(block, tasks)) !== JSON.stringify(before);
+      if (replanned && (blockStatus === "running" || blockStatus === "paused")) {
         actionsFor(block.id).replan();
       }
       toast("Plan saved");
@@ -70,6 +75,8 @@ function App() {
           key={editingBlockId ?? "new"}
           mode={mode}
           initialBlock={blockBeingEdited}
+          projects={projectsOf(blocks)}
+          defaultProject={newBlockProject}
           onSubmit={handleSubmit}
           onClose={closeModal}
         />

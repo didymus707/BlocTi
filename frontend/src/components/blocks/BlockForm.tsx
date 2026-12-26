@@ -3,6 +3,7 @@ import { DEFAULT_IMPORTANCE, IMPORTANCES, type Importance } from "../../sei/doma
 import type { BlockView } from "../../sei/session/seiSessionContext";
 import { draftFromPlan, type DraftTask, type PlanDraft } from "../../sei/store/planDraft";
 import { IMPORTANCE_LABEL, IMPORTANCE_NOTE } from "../../sei/view/explain";
+import { matchProject } from "../../sei/view/projects";
 import { Button } from "../../ui/Button";
 import { Dialog, SrOnly } from "../../ui/Dialog";
 import { CheckIcon, CloseIcon } from "../../ui/icons";
@@ -11,6 +12,8 @@ import { formatDuration } from "../../utils";
 interface BlockFormProps {
   mode: "create" | "edit";
   initialBlock: BlockView | null;
+  projects: string[]; // the ones already in use, offered as you type
+  defaultProject: string; // where a new block starts
   onSubmit: (draft: PlanDraft, options: { startNow: boolean }) => void;
   onClose: () => void;
 }
@@ -21,11 +24,19 @@ const SHADES = ["bg-ink", "bg-ink-2", "bg-faint"];
 const inputBase =
   "h-10 rounded-lg border border-line bg-[#fafaf9] px-3 text-sm font-medium text-ink outline-none focus:border-ink";
 
-export const BlockForm = ({ mode, initialBlock, onSubmit, onClose }: BlockFormProps) => {
+export const BlockForm = ({
+  mode,
+  initialBlock,
+  projects,
+  defaultProject,
+  onSubmit,
+  onClose,
+}: BlockFormProps) => {
   const initial =
     mode === "edit" && initialBlock ? draftFromPlan(initialBlock.block, initialBlock.tasks) : null;
 
   const [name, setName] = useState(initial?.name ?? "");
+  const [project, setProject] = useState(initial?.project ?? defaultProject);
   const [hours, setHours] = useState(initial ? String(Math.floor(initial.plannedMinutes / 60)) : "");
   const [minutes, setMinutes] = useState(initial ? String(initial.plannedMinutes % 60) : "");
   const [tasks, setTasks] = useState<DraftTask[]>(initial?.tasks ?? []);
@@ -79,7 +90,10 @@ export const BlockForm = ({ mode, initialBlock, onSubmit, onClose }: BlockFormPr
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || budget <= 0) return;
-    onSubmit({ name, plannedMinutes: budget, ordered, tasks }, { startNow });
+    onSubmit(
+      { name, project: matchProject(project, projects), plannedMinutes: budget, ordered, tasks },
+      { startNow },
+    );
   };
 
   const fit =
@@ -116,6 +130,27 @@ export const BlockForm = ({ mode, initialBlock, onSubmit, onClose }: BlockFormPr
             placeholder="e.g. Sprint 2 · Metrics"
             className="h-11 rounded-lg border border-line-strong px-3.5 text-[15px] font-medium outline-none focus:border-ink"
           />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor="block-project" className="text-[13px] font-semibold">
+            Project <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <input
+            id="block-project"
+            type="text"
+            list="block-projects"
+            maxLength={100}
+            value={project}
+            onChange={(e) => setProject(e.target.value)}
+            placeholder={projects.length > 0 ? "Pick one or type a new name" : "e.g. the app or client this is for"}
+            className="h-11 rounded-lg border border-line-strong px-3.5 text-[15px] font-medium outline-none focus:border-ink"
+          />
+          <datalist id="block-projects">
+            {projects.map((p) => (
+              <option key={p} value={p} />
+            ))}
+          </datalist>
         </div>
 
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">

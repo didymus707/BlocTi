@@ -243,6 +243,7 @@ describe("plan drafts", () => {
     const { block, tasks } = planFromDraft(
       {
         name: "  Deep work ",
+        project: "",
         plannedMinutes: 90,
         ordered: false,
         tasks: [
@@ -277,6 +278,7 @@ describe("plan drafts", () => {
     const { block, tasks } = planFromDraft(
       {
         name: "Release",
+        project: "",
         plannedMinutes: 60,
         ordered: true,
         tasks: [
@@ -312,10 +314,21 @@ describe("plan drafts", () => {
     expect(planFromDraft(draft, strict).block.rules).toEqual({ ordered: true, timeTolerance: 0.05 });
   });
 
+  it("files the block under the draft's project, and takes it out when that is cleared", () => {
+    const filed = { ...PLAN, project: "Pocket Garden" };
+    expect(draftFromPlan(filed, PLAN_TASKS).project).toBe("Pocket Garden");
+    expect(draftFromPlan(PLAN, PLAN_TASKS).project).toBe("");
+
+    const draft = draftFromPlan(filed, PLAN_TASKS);
+    expect(planFromDraft({ ...draft, project: " BlocTi " }, filed).block.project).toBe("BlocTi");
+    expect(planFromDraft({ ...draft, project: "  " }, filed).block).not.toHaveProperty("project");
+  });
+
   it("round-trips through a draft for editing", () => {
     const draft = draftFromPlan(PLAN, PLAN_TASKS);
     expect(draft).toEqual({
       name: PLAN.name,
+      project: "",
       plannedMinutes: 30,
       ordered: false,
       tasks: [
@@ -340,5 +353,10 @@ describe("plan drafts", () => {
       ["new-4", "new-1", "Review"],
     ]);
     expect(copy.block.taskIds).toEqual(["new-2", "new-3", "new-4"]);
+  });
+
+  it("keeps a re-run in the same project", () => {
+    const filed = { ...PLAN, project: "Pocket Garden" };
+    expect(duplicatePlan(filed, PLAN_TASKS, idSequence("new"), at(100)).block.project).toBe("Pocket Garden");
   });
 });
