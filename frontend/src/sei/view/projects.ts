@@ -29,5 +29,11 @@ export const projectsOf = (views: readonly HasBlock[]): string[] => {
 export const matchProject = (typed: string, known: readonly string[]): string =>
   known.find((name) => key(name) === key(typed)) ?? clean(typed);
 
+// what an empty page says: "No blocks yet", "No blocks in Pocket Garden"
+export const emptyTitle = (what: string, scope: ProjectScope): string => {
+  if (scope === undefined) return `No ${what} yet`;
+  return scope === "" ? `No ${what} without a project` : `No ${what} in ${scope}`;
+};
+
 export const inProject = (view: HasBlock, scope: ProjectScope): boolean =>
   scope === undefined || key(view.block.project) === key(scope);

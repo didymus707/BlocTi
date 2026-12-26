@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { snapshotPlan } from "../../domain/plan";
 import { PLAN, PLAN_TASKS } from "../../domain/__tests__/builders";
-import { inProject, matchProject, projectsOf } from "../projects";
+import { emptyTitle, inProject, matchProject, projectsOf } from "../projects";
 
 const on = (project?: string) => ({ block: { ...PLAN, project } });
 
@@ -32,6 +32,12 @@ describe("projects", () => {
     expect(count("")).toBe(1);
     expect(count(undefined)).toBe(4);
     expect(count("Gone")).toBe(0);
+  });
+
+  it("says which blocks an empty page has none of", () => {
+    expect(emptyTitle("blocks", undefined)).toBe("No blocks yet");
+    expect(emptyTitle("blocks", "Pocket Garden")).toBe("No blocks in Pocket Garden");
+    expect(emptyTitle("finished blocks", "")).toBe("No finished blocks without a project");
   });
 
   it("stays out of the trace, so moving a block cannot change its history", () => {

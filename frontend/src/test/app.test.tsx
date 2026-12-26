@@ -379,6 +379,40 @@ describe("BlocTi app on SEI", () => {
     expect(replanned.blockPlans[0].project).toBe("Pocket Garden");
   });
 
+  it("shows one project's blocks, and keeps the project while you work in it", async () => {
+    renderApp();
+    await createBlock("Receipts", "30", [["Scan", "10"]], "Pocket Garden");
+    await createBlock("Login", "30", [["Fix", "10"]], "BlocTi");
+    await createBlock("Errands", "30", [["Post", "10"]]);
+    fireEvent.click(screen.getAllByRole("link", { name: "Blocks" })[0]);
+    const filter = () => screen.getByRole("combobox", { name: "Project" });
+    const names = () => ["Receipts", "Login", "Errands"].filter((name) => screen.queryByText(name));
+    expect([...filter().querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      "All projects (3)",
+      "BlocTi (1)",
+      "Pocket Garden (1)",
+      "No project (1)",
+    ]);
+    expect(names()).toEqual(["Receipts", "Login", "Errands"]);
+
+    fireEvent.change(filter(), { target: { value: "none" } });
+    expect(names()).toEqual(["Errands"]);
+    fireEvent.change(filter(), { target: { value: "project:Pocket Garden" } });
+    expect(names()).toEqual(["Receipts"]);
+    expect(screen.getByRole("tab", { name: "All 1" })).toBeInTheDocument();
+
+    // a new block starts in the project on screen, so it does not vanish
+    fireEvent.click(screen.getByRole("button", { name: "New block" }));
+    expect(within(screen.getByRole("dialog")).getByLabelText(/^Project/)).toHaveValue("Pocket Garden");
+    click("Cancel");
+
+    // opening a block and going back returns to the project
+    await openBlock("Receipts");
+    fireEvent.click(within(screen.getByRole("main")).getByRole("link", { name: "Blocks" }));
+    expect(filter()).toHaveValue("project:Pocket Garden");
+    expect(names()).toEqual(["Receipts"]);
+  });
+
   it("run again copies the plan into a fresh planned block", async () => {
     renderApp();
     await createBlock("Morning", "30", [["Read", "10"]]);
