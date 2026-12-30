@@ -2,12 +2,14 @@ import { Link } from "react-router";
 import type { BlockView } from "../../sei/session/seiSessionContext";
 import { VERDICT_LABEL } from "../../sei/view/explain";
 import { buildTrace } from "../../sei/view/trace";
+import { useFromPage } from "../../sei/view/useProjectScope";
 import { StatusChip } from "../../ui/StatusChip";
 import { TraceStrip } from "../../ui/TraceStrip";
 import { formatDuration, formatHM, formatPercent, formatSignedDuration } from "../../utils";
 
 export const BlockCard = ({ view, now }: { view: BlockView; now: string }) => {
   const { block, projection, metrics } = view;
+  const fromPage = useFromPage();
   const tasks = projection.taskOrder.length;
   const isLive = projection.status === "running" || projection.status === "paused";
   const ended = projection.completedAt ?? projection.terminatedAt;
@@ -24,12 +26,14 @@ export const BlockCard = ({ view, now }: { view: BlockView; now: string }) => {
   return (
     <Link
       to={`/block/${block.id}`}
+      state={fromPage}
       className={`flex min-w-0 flex-col gap-3.5 rounded-tile border p-5 text-ink no-underline transition-colors hover:border-ink ${
         projection.status === "idle" ? "border-dashed border-line-strong bg-[#fcfcfb]" : "border-line bg-surface"
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
+          {block.project && <span className="label-caps truncate">{block.project}</span>}
           <span className="truncate text-base font-semibold">{block.name}</span>
           <span className="text-xs text-muted">{meta}</span>
         </div>

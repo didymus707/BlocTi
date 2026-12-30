@@ -51,7 +51,7 @@ export const Today = () => {
             >
               Focus mode
             </Button>
-            <Button variant="primary" icon={<PlusIcon size={16} />} onClick={openCreateModal}>
+            <Button variant="primary" icon={<PlusIcon size={16} />} onClick={() => openCreateModal()}>
               New block
             </Button>
           </>
@@ -116,7 +116,7 @@ export const Today = () => {
             title="No blocks yet"
             body="A block is a stretch of time with a plan: for example a 2-hour sprint with four tasks. BlocTi records how it really goes."
             action={
-              <Button variant="primary" icon={<PlusIcon size={16} />} onClick={openCreateModal}>
+              <Button variant="primary" icon={<PlusIcon size={16} />} onClick={() => openCreateModal()}>
                 Create block
               </Button>
             }

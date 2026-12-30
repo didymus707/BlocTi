@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { AddTaskDialog } from "../components/blocks/AddTaskDialog";
+import { ProjectLink } from "../components/blocks/ProjectLink";
 import { DeleteBlockButton, ExportTraceButton } from "../components/block/BlockActions";
 import { useRunAgain } from "../components/block/useRunAgain";
 import { CurrentTaskCard, ReadyCard } from "../components/block/CurrentTask";
@@ -19,6 +20,7 @@ import { useBlockUI } from "../context/blockUIContext";
 import { orderedTaskStates } from "../sei/domain/projection";
 import { useSeiSession, type BlockView } from "../sei/session/seiSessionContext";
 import { useSeiStore } from "../sei/store/seiStoreContext";
+import { useBackPath } from "../sei/view/useProjectScope";
 import { Button } from "../ui/Button";
 import { ExpandIcon, InfoIcon } from "../ui/icons";
 import { MetricTile } from "../ui/MetricTile";
@@ -37,6 +39,7 @@ const RunningView = ({ view }: { view: BlockView }) => {
   const navigate = useNavigate();
   const { openEditModal } = useBlockUI();
   const { actionsFor, now } = useSeiSession();
+  const back = useBackPath("/blocks");
   const [adding, setAdding] = useState(false);
   const { block, projection } = view;
   const actions = actionsFor(block.id);
@@ -50,7 +53,8 @@ const RunningView = ({ view }: { view: BlockView }) => {
   return (
     <Page>
       <PageHeader
-        back={{ to: "/blocks", label: "Blocks" }}
+        back={{ to: back, label: "Blocks" }}
+        eyebrow={block.project && <ProjectLink project={block.project} page="/blocks" />}
         title={block.name}
         chip={<StatusChip projection={projection} />}
         meta={meta}
@@ -93,13 +97,15 @@ const ReportView = ({ view }: { view: BlockView }) => {
   const { openEditModal } = useBlockUI();
   const { now } = useSeiSession();
   const runAgain = useRunAgain(view);
+  const back = useBackPath("/reports");
   const { block, projection, metrics, events } = view;
   const stopped = projection.status === "terminated";
 
   return (
     <Page>
       <PageHeader
-        back={{ to: "/reports", label: "Reports" }}
+        back={{ to: back, label: "Reports" }}
+        eyebrow={block.project && <ProjectLink project={block.project} page="/reports" />}
         title={block.name}
         chip={<StatusChip projection={projection} />}
         meta={[

@@ -16,6 +16,10 @@ export interface BlockPlan {
   createdAt: string;
   plannedDuration: number; // in seconds
   rules?: PlanRules; // absent = the defaults
+  // What the block is for. A label to organise by, not something that
+  // happened, so it stays out of the snapshot: a finished block can be moved
+  // to another project without touching its history or its score.
+  project?: string; // absent = no project
 }
 
 export interface TaskPlan {

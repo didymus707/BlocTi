@@ -14,6 +14,7 @@ export interface DraftTask {
 
 export interface PlanDraft {
   name: string;
+  project: string; // "" = no project
   plannedMinutes: number;
   ordered: boolean; // steps must be finished in this order
   tasks: DraftTask[];
@@ -21,6 +22,7 @@ export interface PlanDraft {
 
 export const draftFromPlan = (block: BlockPlan, tasks: TaskPlan[]): PlanDraft => ({
   name: block.name,
+  project: block.project ?? "",
   plannedMinutes: secondsToMinutes(block.plannedDuration),
   ordered: planRulesOf(block.rules).ordered,
   tasks: tasks.map((t) => ({
@@ -38,6 +40,7 @@ export const planFromDraft = (
   const isEdit = "id" in existing;
   const id = isEdit ? existing.id : (existing.generateId() as BlockId);
   const createdAt = isEdit ? existing.createdAt : existing.now;
+  const project = draft.project.trim();
   const tasks: TaskPlan[] = draft.tasks
     .filter((t) => t.name.trim() && t.minutes > 0)
     .map((t, order) => ({
@@ -62,6 +65,7 @@ export const planFromDraft = (
         ...(isEdit ? existing.rules : undefined),
         ordered: draft.ordered,
       }),
+      ...(project ? { project } : {}),
     },
     tasks,
   };

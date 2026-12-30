@@ -18,6 +18,7 @@ model Block {
   plannedDuration Int      @default(0) // seconds
   tasks           Json     @default("[]") // TaskPlan[] in order
   rules           Json? // PlanRules; null = the defaults
+  project         String? // a name to group blocks by; null = no project
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

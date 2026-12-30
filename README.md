@@ -20,6 +20,8 @@ A plan is read as a procedure: a list of rules a run can be checked against.
 
 Fidelity is the result of that check. Every broken rule is listed as a deviation with the task, the time and the points it cost, so a score can always be traced back to what happened. The verdict comes from the worst deviation, not the score: skipping a critical task means the plan was not followed, even at 85%.
 
+A block can belong to a project, and Blocks and Reports can show one project at a time. The project is a label, not part of the recorded history: a finished block can be moved to another project and its score stays the same.
+
 Claude Code sessions have no plan written ahead of the run, so they show turn completion instead and are never averaged with timed blocks.
 
 ## Run it

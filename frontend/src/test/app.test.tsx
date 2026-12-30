@@ -15,10 +15,12 @@ const createBlock = async (
     ["Read", "10"],
     ["Write", "20"],
   ],
+  project = "",
 ) => {
   fireEvent.click(await screen.findByRole("button", { name: "New block" }));
   const dialog = within(screen.getByRole("dialog", { name: "New block" }));
   fireEvent.change(dialog.getByLabelText("Name"), { target: { value: name } });
+  if (project) fireEvent.change(dialog.getByLabelText(/^Project/), { target: { value: project } });
   fireEvent.change(dialog.getByLabelText("Minutes"), { target: { value: minutes } });
   for (const [task, taskMinutes] of tasks) {
     fireEvent.change(dialog.getByLabelText("Task name"), { target: { value: task } });
@@ -340,6 +342,101 @@ describe("BlocTi app on SEI", () => {
 
     expect(within(screen.getByRole("region", { name: "Plan vs actual" })).getByText("Read")).toBeInTheDocument();
     expect(screen.queryByText("Renamed")).not.toBeInTheDocument();
+  });
+
+  it("files a block under a project, reusing the spelling already in use", async () => {
+    renderApp();
+    await createBlock("Morning", "30", [["Read", "10"]], "Pocket Garden");
+    await createBlock("Evening", "30", [["Write", "10"]], " pocket garden ");
+    await openBlock("Evening");
+    click("Edit plan");
+    expect(screen.getByLabelText(/^Project/)).toHaveValue("Pocket Garden");
+  });
+
+  it("moves a running block to another project without touching its trace", async () => {
+    const { persistence } = renderApp();
+    await createBlock("Morning", "30", [["Read", "10"]]);
+    await openBlock();
+    click("Start session");
+    await settle();
+    const before = (await persistence.load()).events;
+
+    click("Edit plan");
+    fireEvent.change(screen.getByLabelText(/^Project/), { target: { value: "Pocket Garden" } });
+    click("Save changes");
+    await settle();
+    const moved = await persistence.load();
+    expect(moved.blockPlans[0].project).toBe("Pocket Garden");
+    expect(moved.events).toEqual(before);
+
+    // a change to the plan itself is still recorded, and keeps the project
+    click("Edit plan");
+    fireEvent.change(screen.getByLabelText("Minutes"), { target: { value: "45" } });
+    click("Save changes");
+    await settle();
+    const replanned = await persistence.load();
+    expect(replanned.events.map((e) => e.type)).toEqual([...before.map((e) => e.type), "BlockPlanned"]);
+    expect(replanned.blockPlans[0].project).toBe("Pocket Garden");
+  });
+
+  it("shows one project's blocks, and keeps the project while you work in it", async () => {
+    renderApp();
+    await createBlock("Receipts", "30", [["Scan", "10"]], "Pocket Garden");
+    await createBlock("Login", "30", [["Fix", "10"]], "BlocTi");
+    await createBlock("Errands", "30", [["Post", "10"]]);
+    fireEvent.click(screen.getAllByRole("link", { name: "Blocks" })[0]);
+    const filter = () => screen.getByRole("combobox", { name: "Project" });
+    const names = () => ["Receipts", "Login", "Errands"].filter((name) => screen.queryByText(name));
+    expect([...filter().querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      "All projects (3)",
+      "BlocTi (1)",
+      "Pocket Garden (1)",
+      "No project (1)",
+    ]);
+    expect(names()).toEqual(["Receipts", "Login", "Errands"]);
+
+    fireEvent.change(filter(), { target: { value: "none" } });
+    expect(names()).toEqual(["Errands"]);
+    fireEvent.change(filter(), { target: { value: "project:Pocket Garden" } });
+    expect(names()).toEqual(["Receipts"]);
+    expect(screen.getByRole("tab", { name: "All 1" })).toBeInTheDocument();
+
+    // a new block starts in the project on screen, so it does not vanish
+    fireEvent.click(screen.getByRole("button", { name: "New block" }));
+    expect(within(screen.getByRole("dialog")).getByLabelText(/^Project/)).toHaveValue("Pocket Garden");
+    click("Cancel");
+
+    // opening a block and going back returns to the project
+    await openBlock("Receipts");
+    fireEvent.click(within(screen.getByRole("main")).getByRole("link", { name: "Blocks" }));
+    expect(filter()).toHaveValue("project:Pocket Garden");
+    expect(names()).toEqual(["Receipts"]);
+  });
+
+  it("reports on one project at a time", async () => {
+    renderApp();
+    for (const [name, project, finish] of [
+      ["Receipts", "Pocket Garden", "Complete task"],
+      ["Login", "Website", "Stop session"],
+    ]) {
+      await createBlock(name, "30", [["Work", "10"]], project);
+      await openBlock(name);
+      click("Start session");
+      click(finish);
+      await settle();
+      goToday();
+    }
+    fireEvent.click(screen.getAllByRole("link", { name: "Reports" })[0]);
+    expect(metric("Avg fidelity").getByText(/of 2 blocks/)).toBeInTheDocument();
+    const both = metric("Avg fidelity").getByText(/%/).textContent;
+
+    // the project on a report leads to that project's reports
+    await openBlock("Receipts");
+    fireEvent.click(screen.getByRole("link", { name: "Pocket Garden" }));
+    expect(screen.getByRole("combobox", { name: "Project" })).toHaveValue("project:Pocket Garden");
+    expect(metric("Avg fidelity").getByText(/of 1 block /)).toBeInTheDocument();
+    expect(metric("Avg fidelity").getByText(/%/).textContent).not.toBe(both);
+    expect(screen.queryByText("Login")).not.toBeInTheDocument();
   });
 
   it("run again copies the plan into a fresh planned block", async () => {
